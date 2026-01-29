@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annual Purchasing Report</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0D1117;
+            --bg-card: #161B22;
+            --bg-elevated: #1C2128;
+            --text-primary: #E6EDF3;
+            --text-secondary: #8B949E;
+            --border: #30363D;
+            --accent: #00D9B8;
+            --success: #4CAF50;
+            --warning: #FF6B35;
+            --danger: #FF4444;
+        }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-card) 100%);
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .header .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .header .year-selector {
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header .year-selector select {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .tab-navigation {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 0.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            position: sticky;
+            top: 1rem;
+            z-index: 100;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .tab-button {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .tab-button:hover {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+        }
+
+        .tab-button.active {
+            background: var(--accent);
+            color: var(--bg-dark);
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .metric-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-value.accent {
+            color: var(--accent);
+        }
+
+        .metric-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 2rem 0;
+        }
+
+        .data-table {
+            background: var(--bg-elevated);
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 2rem 0;
+        }
+
+        .data-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: var(--bg-dark);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-align: left;
+            padding: 1rem;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .data-table tr:hover {
+            background: var(--bg-card);
+        }
+
+        .upload-section {
+            background: var(--bg-card);
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .upload-button {
+            background: var(--accent);
+            color: var(--bg-dark);
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0.5rem;
+        }
+
+        .upload-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 217, 184, 0.3);
+        }
+
+        .placeholder {
+            background: var(--bg-elevated);
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            padding: 3rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .export-button {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .export-button:hover {
+            background: var(--accent);
+            color: var(--bg-dark);
+            border-color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Annual Purchasing Report</h1>
+            <p class="subtitle">Comprehensive analysis of purchasing performance, spend, and supplier management</p>
+            <div class="year-selector">
+                <label>Report Year:</label>
+                <select id="yearSelector">
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                    <option value="2023">2023</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tab-navigation" id="tabNav">
+            <!-- Tabs will be dynamically generated -->
+        </div>
+
+        <!-- Tab Contents -->
+        <div id="tabContents">
+            <!-- Content will be dynamically generated -->
+        </div>
+    </div>
+
+    <script>
+        // Global data storage
+        const reportData = {
+            poLines: null,
+            blanketReleases: null,
+            itemsS10: null,
+            itemsS20: null,
+            keySuppliers: null,
+            metalCosts: null,
+            metalUsage: null,
+            metalContracts: null,
+            freight: null,
+            oceanFreight: null,
+            mroData: null,
+            correctiveActions: null,
+            mrrData: null,
+            auditData: null,
+            toolingData: null
+        };
+
+        // Tab definitions
+        const tabs = [
+            { id: 'data-management', name: 'Data Management', icon: '📁' },
+            { id: 'sbr-agenda', name: 'SBR Agenda', icon: '📋' },
+            { id: 'key-suppliers', name: 'Key Supplier List', icon: '⭐' },
+            { id: 'overall-spend', name: 'Overall WA Spend', icon: '💰' },
+            { id: 'spend-by-supplier', name: 'Spend by Supplier', icon: '🏢' },
+            { id: 'spend-by-customer', name: 'Spend by Customer', icon: '👥' },
+            { id: 'spend-by-category', name: 'Spend by Category', icon: '📊' },
+            { id: 'assembly-material', name: 'Assembly Material', icon: '🔧' },
+            { id: 'custom-material', name: 'Custom Material', icon: '⚙️' },
+            { id: 'hardware', name: 'Hardware', icon: '🔩' },
+            { id: 'raw-material', name: 'Raw Material', icon: '📦' },
+            { id: 'metal-alum', name: 'Metal - Aluminum', icon: '🔸' },
+            { id: 'metal-stainless', name: 'Metal - Stainless', icon: '✨' },
+            { id: 'metal-carbon', name: 'Metal - Carbon', icon: '⚫' },
+            { id: 'raw-usage-trends', name: 'Raw Usage Trends', icon: '📈' },
+            { id: 'metal-yoy', name: 'Metal YoY Contracts', icon: '📉' },
+            { id: 'global-parts', name: 'Global Parts Spend', icon: '🌍' },
+            { id: 'offshore-spend', name: 'Offshore Spend', icon: '🚢' },
+            { id: 'freight-spend', name: 'Freight Spend', icon: '🚚' },
+            { id: 'ocean-transit', name: 'Ocean Transit Times', icon: '⏱️' },
+            { id: 'outplant-details', name: 'Outplant Details', icon: '🏭' },
+            { id: 'outplant-service', name: 'Outplant Service', icon: '🔄' },
+            { id: 'mro-spend', name: 'MRO Spend', icon: '🛠️' },
+            { id: 'capital-spend', name: 'Capital Spend', icon: '💼' },
+            { id: 'packaging-spend', name: 'Packaging Spend', icon: '📦' },
+            { id: 'supplier-performance', name: 'Supplier Performance', icon: '📊' },
+            { id: 'supplier-audits', name: 'Supplier Audits', icon: '✅' },
+            { id: 'tooling-assessment', name: 'Tooling Assessment', icon: '🔨' },
+            { id: 'proposed-suppliers', name: 'Proposed Key Suppliers', icon: '🎯' },
+            { id: 'audit-schedule', name: 'Audit Schedule', icon: '📅' },
+            { id: 'plans-strategies', name: 'Plans & Strategies', icon: '🎯' }
+        ];
+
+        // Data sources configuration
+        const dataSources = [
+            { 
+                id: 'poLines', 
+                name: 'Purchase Order Lines', 
+                description: 'Standard PO line items with vendors, dates, and amounts',
+                icon: '📄',
+                required: true,
+                status: 'not-loaded',
+                category: 'core'
+            },
+            { 
+                id: 'blanketReleases', 
+                name: 'Blanket PO Releases', 
+                description: 'Blanket purchase order releases and receipts',
+                icon: '📋',
+                required: true,
+                status: 'not-loaded',
+                category: 'core'
+            },
+            { 
+                id: 'itemsS10', 
+                name: 'Item Master - S10 (Woodinville)', 
+                description: 'Item details, categories, and classifications for Woodinville site',
+                icon: '📦',
+                required: true,
+                status: 'not-loaded',
+                category: 'core'
+            },
+            { 
+                id: 'itemsS20', 
+                name: 'Item Master - S20 (Spokane)', 
+                description: 'Item details, categories, and classifications for Spokane site',
+                icon: '📦',
+                required: true,
+                status: 'not-loaded',
+                category: 'core'
+            },
+            { 
+                id: 'keySuppliers', 
+                name: 'Key Supplier List', 
+                description: 'Strategic suppliers and their classifications',
+                icon: '⭐',
+                required: true,
+                status: 'not-loaded',
+                category: 'core'
+            },
+            { 
+                id: 'metalCosts', 
+                name: 'Historical Metal Costs', 
+                description: 'Metal pricing data over time (Aluminum, Stainless, Carbon)',
+                icon: '💰',
+                required: false,
+                status: 'not-loaded',
+                category: 'metals'
+            },
+            { 
+                id: 'metalUsage', 
+                name: 'Historical Metal Usage', 
+                description: 'Metal consumption trends and volumes',
+                icon: '📊',
+                required: false,
+                status: 'not-loaded',
+                category: 'metals'
+            },
+            { 
+                id: 'metalContracts', 
+                name: 'Metal Contracts', 
+                description: 'Current and historical metal supply contracts',
+                icon: '📝',
+                required: false,
+                status: 'not-loaded',
+                category: 'metals'
+            },
+            { 
+                id: 'freight', 
+                name: 'Freight Data', 
+                description: 'Domestic freight costs and metrics',
+                icon: '🚚',
+                required: false,
+                status: 'not-loaded',
+                category: 'logistics'
+            },
+            { 
+                id: 'oceanFreight', 
+                name: 'Ocean Freight', 
+                description: 'International shipping costs and transit times',
+                icon: '🚢',
+                required: false,
+                status: 'not-loaded',
+                category: 'logistics'
+            },
+            { 
+                id: 'mroData', 
+                name: 'MRO Spend', 
+                description: 'Maintenance, Repair, and Operations spending',
+                icon: '🛠️',
+                required: false,
+                status: 'not-loaded',
+                category: 'other'
+            },
+            { 
+                id: 'correctiveActions', 
+                name: 'Corrective Action Data', 
+                description: 'CAR data and supplier corrective actions',
+                icon: '🔧',
+                required: false,
+                status: 'not-loaded',
+                category: 'quality'
+            },
+            { 
+                id: 'mrrData', 
+                name: 'MRR Data (Quality)', 
+                description: 'Material Review Reports and defect data',
+                icon: '🔍',
+                required: false,
+                status: 'not-loaded',
+                category: 'quality'
+            },
+            { 
+                id: 'auditData', 
+                name: 'Audit Data', 
+                description: 'Supplier audit results and schedules',
+                icon: '✅',
+                required: false,
+                status: 'not-loaded',
+                category: 'quality'
+            },
+            { 
+                id: 'toolingData', 
+                name: 'Tooling Data', 
+                description: 'Tooling investments and assessments',
+                icon: '🔨',
+                required: false,
+                status: 'not-loaded',
+                category: 'other'
+            }
+        ];
+
+        // Initialize tabs
+        function initializeTabs() {
+            const tabNav = document.getElementById('tabNav');
+            const tabContents = document.getElementById('tabContents');
+
+            tabs.forEach((tab, index) => {
+                // Create tab button
+                const button = document.createElement('button');
+                button.className = 'tab-button' + (index === 0 ? ' active' : '');
+                button.textContent = `${tab.icon} ${tab.name}`;
+                button.onclick = () => switchTab(tab.id);
+                button.id = `tab-${tab.id}`;
+                tabNav.appendChild(button);
+
+                // Create tab content
+                const content = document.createElement('div');
+                content.className = 'tab-content' + (index === 0 ? ' active' : '');
+                content.id = `content-${tab.id}`;
+                content.innerHTML = createTabContent(tab);
+                tabContents.appendChild(content);
+            });
+        }
+
+        function switchTab(tabId) {
+            // Update buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`content-${tabId}`).classList.add('active');
+        }
+
+        function createTabContent(tab) {
+            // Special handling for Data Management tab
+            if (tab.id === 'data-management') {
+                return createDataManagementContent();
+            }
+            
+            // Standard content for other tabs
+            return `
+                <div class="section-card">
+                    <h2 class="section-title">${tab.icon} ${tab.name}</h2>
+                    
+                    <div class="placeholder">
+                        <h3 style="margin-bottom: 1rem;">📊 ${tab.name}</h3>
+                        <p>This section will display ${tab.name.toLowerCase()} metrics, charts, and analysis.</p>
+                        <p style="margin-top: 1rem; font-size: 0.9rem;">Import required data in the Data Management tab to populate this section.</p>
+                    </div>
+
+                    <div class="export-buttons">
+                        <button class="export-button" onclick="exportSection('${tab.id}', 'excel')">
+                            📊 Export to Excel
+                        </button>
+                        <button class="export-button" onclick="exportSection('${tab.id}', 'pdf')">
+                            📄 Export to PDF
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createDataManagementContent() {
+            const categories = {
+                'core': { name: 'Core Data (Required)', sources: [] },
+                'metals': { name: 'Metal Pricing & Usage', sources: [] },
+                'logistics': { name: 'Logistics & Freight', sources: [] },
+                'quality': { name: 'Quality & Audits', sources: [] },
+                'other': { name: 'Other Data', sources: [] }
+            };
+
+            // Group sources by category
+            dataSources.forEach(source => {
+                if (categories[source.category]) {
+                    categories[source.category].sources.push(source);
+                }
+            });
+
+            let html = `
+                <div class="section-card">
+                    <h2 class="section-title">📁 Data Management</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+                        Import all data sources needed for the annual report. Required files are marked with a red asterisk (*).
+                    </p>
+            `;
+
+            // Render each category
+            Object.entries(categories).forEach(([catKey, category]) => {
+                if (category.sources.length === 0) return;
+
+                const isRequired = catKey === 'core';
+                html += `
+                    <h3 style="color: var(--accent); margin: 2rem 0 1rem 0; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border);">
+                        ${category.name}
+                    </h3>
+                    <div style="display: grid; gap: 1.5rem;">
+                `;
+
+                category.sources.forEach(source => {
+                    const statusColor = source.status === 'loaded' ? 'var(--success)' : 'var(--text-secondary)';
+                    const statusText = source.status === 'loaded' ? '✓ Loaded' : 'Not loaded';
+                    const requiredBadge = source.required ? '<span style="color: var(--danger); font-weight: bold;">*</span>' : '';
+                    
+                    html += `
+                        <div class="data-source-card" style="background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                <div style="flex: 1;">
+                                    <h3 style="color: var(--text-primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                        <span style="font-size: 1.5rem;">${source.icon}</span>
+                                        ${source.name} ${requiredBadge}
+                                    </h3>
+                                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;">
+                                        ${source.description}
+                                    </p>
+                                    <p style="color: ${statusColor}; font-size: 0.85rem; font-weight: 600;">
+                                        ${statusText}
+                                    </p>
+                                </div>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <input type="file" id="file-${source.id}" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload('${source.id}', event)">
+                                    <button class="upload-button" onclick="document.getElementById('file-${source.id}').click()">
+                                        📁 Select File
+                                    </button>
+                                    ${source.status === 'loaded' ? `
+                                        <button class="upload-button" style="background: var(--danger);" onclick="clearData('${source.id}')">
+                                            🗑️ Clear
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div id="status-${source.id}" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;"></div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+            });
+
+            html += `
+                    <div class="section-card" style="margin-top: 2rem; background: var(--bg-elevated);">
+                        <h3 style="color: var(--accent); margin-bottom: 1rem;">Data Status Summary</h3>
+                        <div id="dataStatusSummary">
+                            <p style="color: var(--text-secondary);">No data loaded yet. Import files above to get started.</p>
+                        </div>
+                    </div>
+
+                    <div class="export-buttons" style="margin-top: 2rem;">
+                        <button class="export-button" onclick="generateCompleteReport()">
+                            📊 Generate Complete Report
+                        </button>
+                        <button class="export-button" onclick="exportAllData()">
+                            💾 Save Data Package
+                        </button>
+                        <button class="export-button" onclick="loadDataPackage()">
+                            📂 Load Data Package
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            return html;
+        }
+
+        function handleFileUpload(sourceId, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const statusDiv = document.getElementById(`status-${sourceId}`);
+            statusDiv.textContent = `Processing ${file.name}...`;
+            statusDiv.style.color = 'var(--accent)';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                    
+                    // Store the data
+                    reportData[sourceId] = {
+                        data: jsonData,
+                        fileName: file.name,
+                        loadedAt: new Date(),
+                        rowCount: jsonData.length
+                    };
+
+                    // Update status
+                    const source = dataSources.find(s => s.id === sourceId);
+                    source.status = 'loaded';
+                    
+                    statusDiv.textContent = `✓ Loaded ${jsonData.length} rows from ${file.name}`;
+                    statusDiv.style.color = 'var(--success)';
+                    
+                    console.log(`Loaded ${sourceId}:`, jsonData.length, 'rows');
+                    
+                    // Refresh the tab to show updated status
+                    refreshDataManagementTab();
+                    updateDataStatusSummary();
+                    
+                } catch (error) {
+                    console.error('Error loading file:', error);
+                    statusDiv.textContent = `❌ Error: ${error.message}`;
+                    statusDiv.style.color = 'var(--danger)';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function clearData(sourceId) {
+            if (confirm('Are you sure you want to clear this data?')) {
+                reportData[sourceId] = null;
+                const source = dataSources.find(s => s.id === sourceId);
+                source.status = 'not-loaded';
+                
+                const statusDiv = document.getElementById(`status-${sourceId}`);
+                statusDiv.textContent = '';
+                
+                refreshDataManagementTab();
+                updateDataStatusSummary();
+            }
+        }
+
+        function refreshDataManagementTab() {
+            const content = document.getElementById('content-data-management');
+            if (content && content.classList.contains('active')) {
+                content.innerHTML = createDataManagementContent();
+            }
+        }
+
+        function updateDataStatusSummary() {
+            const summaryDiv = document.getElementById('dataStatusSummary');
+            if (!summaryDiv) return;
+
+            const loaded = dataSources.filter(s => s.status === 'loaded').length;
+            const required = dataSources.filter(s => s.required).length;
+            const requiredLoaded = dataSources.filter(s => s.required && s.status === 'loaded').length;
+
+            let html = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                    <div class="metric-card">
+                        <div class="metric-label">Total Files</div>
+                        <div class="metric-value">${loaded} / ${dataSources.length}</div>
+                        <div class="metric-subtitle">Files loaded</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Required Files</div>
+                        <div class="metric-value" style="color: ${requiredLoaded === required ? 'var(--accent)' : 'var(--warning)'}">${requiredLoaded} / ${required}</div>
+                        <div class="metric-subtitle">${requiredLoaded === required ? 'All required loaded ✓' : 'Missing required files'}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Total Rows</div>
+                        <div class="metric-value">${getTotalRows().toLocaleString()}</div>
+                        <div class="metric-subtitle">Data records</div>
+                    </div>
+                </div>
+            `;
+
+            if (loaded > 0) {
+                html += `<h4 style="margin-top: 1.5rem; margin-bottom: 1rem; color: var(--text-primary);">Loaded Files:</h4>`;
+                html += `<div style="display: grid; gap: 0.5rem;">`;
+                
+                dataSources.forEach(source => {
+                    if (source.status === 'loaded' && reportData[source.id]) {
+                        const data = reportData[source.id];
+                        html += `
+                            <div style="display: flex; justify-content: space-between; padding: 0.75rem; background: var(--bg-dark); border-radius: 6px;">
+                                <span>${source.icon} ${source.name}</span>
+                                <span style="color: var(--text-secondary);">${data.fileName} (${data.rowCount.toLocaleString()} rows)</span>
+                            </div>
+                        `;
+                    }
+                });
+                
+                html += `</div>`;
+            }
+
+            summaryDiv.innerHTML = html;
+        }
+
+        function getTotalRows() {
+            return Object.values(reportData)
+                .filter(d => d !== null)
+                .reduce((sum, d) => sum + d.rowCount, 0);
+        }
+
+        function generateCompleteReport() {
+            const requiredLoaded = dataSources.filter(s => s.required && s.status === 'loaded').length;
+            const required = dataSources.filter(s => s.required).length;
+            
+            if (requiredLoaded < required) {
+                alert(`Please load all required data files before generating the report.\nLoaded: ${requiredLoaded} / ${required}`);
+                return;
+            }
+            
+            // Process all tabs with loaded data
+            if (reportData.poLines && reportData.blanketReleases) {
+                generateOverallSpendTab();
+            }
+            
+            alert('Report generation complete! Check the individual tabs for populated data.');
+        }
+
+        function generateOverallSpendTab() {
+            // Calculate spend from PO Lines and Blanket Releases
+            const spendData = calculateOverallSpend();
+            
+            // Update the Overall WA Spend tab
+            const content = document.getElementById('content-overall-spend');
+            if (content) {
+                content.innerHTML = createOverallSpendContent(spendData);
+            }
+        }
+
+        function calculateOverallSpend() {
+            const result = {
+                poTotal: 0,
+                blanketTotal: 0,
+                total: 0,
+                monthlyBreakdown: {},
+                poCount: 0,
+                blanketCount: 0
+            };
+
+            // Process PO Lines
+            if (reportData.poLines && reportData.poLines.data) {
+                reportData.poLines.data.forEach(row => {
+                    const rcvdDate = parseDate(row['Last Rcvd']);
+                    const extCost = parseFloat(row['Extended Cost']);
+                    
+                    if (rcvdDate && rcvdDate.getFullYear() === 2025 && !isNaN(extCost)) {
+                        result.poTotal += extCost;
+                        result.poCount++;
+                        
+                        const monthKey = `${rcvdDate.getFullYear()}-${String(rcvdDate.getMonth() + 1).padStart(2, '0')}`;
+                        if (!result.monthlyBreakdown[monthKey]) {
+                            result.monthlyBreakdown[monthKey] = { po: 0, blanket: 0, total: 0 };
+                        }
+                        result.monthlyBreakdown[monthKey].po += extCost;
+                    }
+                });
+            }
+
+            // Process Blanket Releases
+            if (reportData.blanketReleases && reportData.blanketReleases.data) {
+                reportData.blanketReleases.data.forEach(row => {
+                    const rcvdDate = parseDate(row['Last Rcvd']);
+                    let amount = parseFloat(row['Extended Cost']);
+                    
+                    // If no extended cost, calculate from received × unit cost
+                    if (isNaN(amount)) {
+                        const unitCost = parseFloat(row['Unit Cost']);
+                        const received = parseFloat(row['Received']);
+                        if (!isNaN(unitCost) && !isNaN(received)) {
+                            amount = unitCost * received;
+                        }
+                    }
+                    
+                    if (rcvdDate && rcvdDate.getFullYear() === 2025 && !isNaN(amount)) {
+                        result.blanketTotal += amount;
+                        result.blanketCount++;
+                        
+                        const monthKey = `${rcvdDate.getFullYear()}-${String(rcvdDate.getMonth() + 1).padStart(2, '0')}`;
+                        if (!result.monthlyBreakdown[monthKey]) {
+                            result.monthlyBreakdown[monthKey] = { po: 0, blanket: 0, total: 0 };
+                        }
+                        result.monthlyBreakdown[monthKey].blanket += amount;
+                    }
+                });
+            }
+
+            // Calculate totals
+            result.total = result.poTotal + result.blanketTotal;
+            
+            // Calculate monthly totals
+            Object.keys(result.monthlyBreakdown).forEach(month => {
+                const data = result.monthlyBreakdown[month];
+                data.total = data.po + data.blanket;
+            });
+
+            return result;
+        }
+
+        function parseDate(value) {
+            if (!value) return null;
+            if (value instanceof Date) return value;
+            if (typeof value === 'number') {
+                // Excel date number
+                return new Date((value - 25569) * 86400 * 1000);
+            }
+            if (typeof value === 'string') {
+                const date = new Date(value);
+                return isNaN(date) ? null : date;
+            }
+            return null;
+        }
+
+        function createOverallSpendContent(spendData) {
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            
+            let html = `
+                <div class="section-card">
+                    <h2 class="section-title">💰 Overall Washington Spend - 2025</h2>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Total 2025 Spend</div>
+                            <div class="metric-value accent">$${spendData.total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                            <div class="metric-subtitle">All receipts in 2025</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">PO Lines</div>
+                            <div class="metric-value">$${spendData.poTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                            <div class="metric-subtitle">${spendData.poCount.toLocaleString()} receipts</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Blanket Releases</div>
+                            <div class="metric-value">$${spendData.blanketTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                            <div class="metric-subtitle">${spendData.blanketCount.toLocaleString()} releases</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Average Monthly</div>
+                            <div class="metric-value">$${(spendData.total / 12).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                            <div class="metric-subtitle">Per month in 2025</div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin: 2rem 0 1rem 0; color: var(--text-primary);">Monthly Breakdown - 2025</h3>
+                    <div class="data-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th style="text-align: right;">PO Lines</th>
+                                    <th style="text-align: right;">Blanket Releases</th>
+                                    <th style="text-align: right;">Total Spend</th>
+                                    <th style="text-align: right;">% of Year</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            // Sort months and display
+            const sortedMonths = Object.keys(spendData.monthlyBreakdown).sort();
+            sortedMonths.forEach(monthKey => {
+                const data = spendData.monthlyBreakdown[monthKey];
+                const month = parseInt(monthKey.split('-')[1]);
+                const monthName = monthNames[month - 1];
+                const percentOfYear = ((data.total / spendData.total) * 100).toFixed(1);
+                
+                html += `
+                    <tr>
+                        <td><strong>${monthName} 2025</strong></td>
+                        <td style="text-align: right;">$${data.po.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td style="text-align: right;">$${data.blanket.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td style="text-align: right;"><strong>$${data.total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</strong></td>
+                        <td style="text-align: right;">${percentOfYear}%</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                                <tr style="background: var(--bg-card); font-weight: bold; border-top: 2px solid var(--accent);">
+                                    <td>TOTAL 2025</td>
+                                    <td style="text-align: right;">$${spendData.poTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                                    <td style="text-align: right;">$${spendData.blanketTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                                    <td style="text-align: right; color: var(--accent);">$${spendData.total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                                    <td style="text-align: right;">100%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="spendChart"></canvas>
+                    </div>
+
+                    <div class="export-buttons" style="margin-top: 2rem;">
+                        <button class="export-button" onclick="exportSection('overall-spend', 'excel')">
+                            📊 Export to Excel
+                        </button>
+                        <button class="export-button" onclick="exportSection('overall-spend', 'pdf')">
+                            📄 Export to PDF
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // Create chart after content is rendered
+            setTimeout(() => {
+                createSpendChart(spendData);
+            }, 100);
+
+            return html;
+        }
+
+        function createSpendChart(spendData) {
+            const ctx = document.getElementById('spendChart');
+            if (!ctx) return;
+
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const sortedMonths = Object.keys(spendData.monthlyBreakdown).sort();
+            
+            const labels = sortedMonths.map(key => {
+                const month = parseInt(key.split('-')[1]);
+                return monthNames[month - 1];
+            });
+
+            const poData = sortedMonths.map(key => spendData.monthlyBreakdown[key].po);
+            const blanketData = sortedMonths.map(key => spendData.monthlyBreakdown[key].blanket);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'PO Lines',
+                            data: poData,
+                            backgroundColor: 'rgba(0, 217, 184, 0.8)',
+                            borderColor: 'rgba(0, 217, 184, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Blanket Releases',
+                            data: blanketData,
+                            backgroundColor: 'rgba(255, 107, 53, 0.8)',
+                            borderColor: 'rgba(255, 107, 53, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { color: '#30363D' },
+                            ticks: { color: '#8B949E' }
+                        },
+                        y: {
+                            stacked: true,
+                            grid: { color: '#30363D' },
+                            ticks: { 
+                                color: '#8B949E',
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#E6EDF3' }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportAllData() {
+            alert('Export all loaded data as a package for future use.');
+        }
+
+        function loadDataPackage() {
+            alert('Load a previously saved data package.');
+        }
+
+        function exportSection(tabId, format) {
+            alert(`Export ${tabId} as ${format} will be implemented`);
+            // TODO: Implement export functionality
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initializeTabs);
+    </script>
+</body>
+</html>
